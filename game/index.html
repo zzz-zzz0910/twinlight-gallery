@@ -30,6 +30,9 @@
   .stat .k { font-size: 10px; letter-spacing: 2px; color: #93a3c9; text-transform: uppercase; }
   .stat .v { font-size: 24px; color: #f6ecd2; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .stat.warn .v { color: #ff9d7a; }
+  .stat.warn { border-color: rgba(255,130,90,.8); animation: warnPulse 1s ease-in-out infinite; }
+  @keyframes warnPulse { 0%,100%{box-shadow:inset 0 0 18px rgba(0,0,0,.45)}
+                         50%{box-shadow:inset 0 0 18px rgba(255,90,50,.35), 0 0 14px rgba(255,110,70,.35)} }
   #stage { position: relative; width: min(1280px, 100vw); padding: 8px 22px 0;
            display: flex; gap: 18px; justify-content: center; }
   .frame {
@@ -83,7 +86,19 @@
                 text-shadow: 0 0 24px rgba(255,214,130,.5); }
   .overlay p { max-width: 620px; font-size: 17px; line-height: 1.55; color: #c3cdea; font-style: italic; }
   .overlay .big { font-size: 21px; color: #ffe9a8; font-style: normal; }
-  .grade { font-size: 92px; color: #e8b34b; line-height: 1; text-shadow: 0 0 34px rgba(255,190,80,.65); }
+  .grade { font-size: 92px; color: #e8b34b; line-height: 1; text-shadow: 0 0 34px rgba(255,190,80,.65);
+           width: 148px; height: 148px; display: flex; align-items: center; justify-content: center;
+           border: 2px solid rgba(232,179,75,.75); border-radius: 50%;
+           box-shadow: 0 0 0 6px rgba(232,179,75,.14), 0 0 44px rgba(255,190,80,.35),
+                       inset 0 0 34px rgba(255,190,80,.18); }
+  .overlay.dawn { background:
+    radial-gradient(760px 300px at 50% 112%, rgba(255,150,80,.34), rgba(255,150,80,0) 70%),
+    radial-gradient(700px 420px at 50% 42%, rgba(18,26,52,.80), rgba(6,9,20,.93)); }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .chip { background: rgba(16,24,48,.78); border: 1px solid rgba(232,179,75,.4); border-radius: 12px;
+          padding: 8px 18px; min-width: 118px; }
+  .chip .k { font-size: 10px; letter-spacing: 2px; color: #93a3c9; text-transform: uppercase; }
+  .chip .v { font-size: 25px; color: #f6ecd2; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .keys { font-size: 13px; color: #8494bd; letter-spacing: 1px; }
   #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
@@ -221,12 +236,19 @@ function drawScene(c, pal, changed, t, seed) {
     disc(c, 492, 74, 30, "#f6ecd0");
     disc(c, 482, 64, 6, "rgba(190,175,140,.5)"); disc(c, 503, 86, 4.5, "rgba(190,175,140,.45)");
   }
-  /* drifting clouds */
-  c.fillStyle = "rgba(16,24,48,.55)";
+  /* drifting clouds, moonlit along their top edges */
   for (let i = 0; i < 5; i++) {
     const cx = ((rnd() * 760 + t * (4 + i * 2)) % 760) - 80, cy = 30 + rnd() * 90;
-    for (let j = 0; j < 4; j++) { c.beginPath();
-      c.ellipse(cx + j * 34 - 50, cy + Math.sin(j * 2.1) * 6, 44, 13, 0, 0, 7); c.fill(); }
+    for (let j = 0; j < 4; j++) {
+      const ex = cx + j * 34 - 50, ey = cy + Math.sin(j * 2.1) * 6;
+      const ew = 36 + ((j * 13 + i * 7) % 17), eh = 10 + ((j * 5 + i * 3) % 6);
+      c.fillStyle = "rgba(24,34,64,.58)"; c.beginPath();
+      c.ellipse(ex, ey, ew, eh, 0, 0, 7); c.fill();
+      c.strokeStyle = "rgba(200,218,255,.20)"; c.lineWidth = 1.5; c.beginPath();
+      c.ellipse(ex, ey - 1, ew - 3, eh - 1, 0, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+      c.fillStyle = "rgba(150,175,230,.09)"; c.beginPath();
+      c.ellipse(ex - 6, ey - 4, ew * 0.62, eh * 0.55, 0, 0, 7); c.fill();
+    }
   }
   /* far hills + pines */
   poly(c, [[0, 330], [90, 272], [210, 318], [330, 262], [470, 316], [600, 276], [600, 520], [0, 520]], pal.hill);
@@ -235,10 +257,16 @@ function drawScene(c, pal, changed, t, seed) {
     const x = rnd() * W, y = 300 + rnd() * 40, s = 14 + rnd() * 22;
     poly(c, [[x, y - s], [x - s * .42, y], [x + s * .42, y]], "rgba(8,14,28,.85)");
   }
-  /* ground */
+  /* ground: moonwash from the upper right, wet sheen toward the viewer */
   const gnd = c.createLinearGradient(0, 396, 0, H);
-  gnd.addColorStop(0, pal.ground); gnd.addColorStop(1, "#070d1d");
+  gnd.addColorStop(0, pal.ground); gnd.addColorStop(1, "#0a1226");
   c.fillStyle = gnd; c.fillRect(0, 396, W, H - 396);
+  const wash = c.createRadialGradient(492, 380, 30, 492, 380, 430);
+  wash.addColorStop(0, "rgba(190,212,255,.20)"); wash.addColorStop(1, "rgba(190,212,255,0)");
+  c.fillStyle = wash; c.fillRect(0, 396, W, H - 396);
+  c.strokeStyle = "rgba(180,205,255,.10)"; c.lineWidth = 2;
+  for (let i = 0; i < 9; i++) { const y = 412 + rnd() * 96, x = rnd() * W;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 26 + rnd() * 60, y); c.stroke(); }
 
   /* ---- the manor ---- */
   const wallGrad = c.createLinearGradient(0, 190, 0, 410);
@@ -253,9 +281,28 @@ function drawScene(c, pal, changed, t, seed) {
   poly(c, [[186, 220], [300, 148], [414, 220]], pal.roof);
   poly(c, [[396, 182], [442, 112], [488, 182]], pal.roof);
   poly(c, [[142, 266], [174, 222], [206, 266]], pal.roof);
+  /* shingle rows, clipped to each roof */
+  const shingles = (pts, topY, botY) => {
+    c.save(); c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    pts.slice(1).forEach(p => c.lineTo(p[0], p[1])); c.closePath(); c.clip();
+    c.strokeStyle = "rgba(0,0,0,.30)"; c.lineWidth = 1.4;
+    for (let y = topY + 12; y < botY; y += 11) {
+      c.beginPath(); c.moveTo(120, y); c.lineTo(540, y); c.stroke(); }
+    c.strokeStyle = "rgba(205,225,255,.10)";
+    for (let y = topY + 13.5; y < botY; y += 11) {
+      c.beginPath(); c.moveTo(120, y); c.lineTo(540, y); c.stroke(); }
+    c.restore();
+  };
+  shingles([[186, 220], [300, 148], [414, 220]], 148, 220);
+  shingles([[396, 182], [442, 112], [488, 182]], 112, 182);
+  shingles([[142, 266], [174, 222], [206, 266]], 222, 266);
   c.strokeStyle = pal.trim; c.lineWidth = 2;
   c.beginPath(); c.moveTo(186, 220); c.lineTo(300, 148); c.lineTo(414, 220); c.stroke();
   c.beginPath(); c.moveTo(396, 182); c.lineTo(442, 112); c.lineTo(488, 182); c.stroke();
+  /* moon rim on the east roof slopes */
+  c.strokeStyle = "rgba(215,232,255,.5)"; c.lineWidth = 1.6;
+  c.beginPath(); c.moveTo(300, 148); c.lineTo(414, 220); c.stroke();
+  c.beginPath(); c.moveTo(442, 112); c.lineTo(488, 182); c.stroke();
   disc(c, 442, 108, 4, pal.trim); disc(c, 300, 144, 4, pal.trim);
   /* chimney + smoke */
   c.fillStyle = "#2a3350"; c.fillRect(186, 152, 20, 44);
@@ -283,6 +330,11 @@ function drawScene(c, pal, changed, t, seed) {
     let lit = !!lit0;
     if (x === 262 && y === 238 && has("window")) lit = !lit;
     const curtain = (x === 356 && y === 238);
+    if (lit) { /* warm spill pooling on the wall around the glass */
+      const spill = c.createRadialGradient(x, y, 4, x, y, 52);
+      spill.addColorStop(0, "rgba(255,205,120,.30)"); spill.addColorStop(1, "rgba(255,190,90,0)");
+      c.fillStyle = spill; c.fillRect(x - 52, y - 52, 104, 104);
+    }
     c.fillStyle = "#0b1220"; rr(c, x - 13, y - 18, 26, 36, 12); c.fill();
     if (lit) {
       const wg = c.createRadialGradient(x, y, 2, x, y, 30);
@@ -363,8 +415,8 @@ function drawScene(c, pal, changed, t, seed) {
   if (has("crows")) crow(96, 176, 1);
 
   /* garden: path, puddle, lanterns, fence, cat */
-  poly(c, [[282, 404], [318, 404], [348, 520], [252, 520]], "rgba(120,130,165,.20)");
-  c.strokeStyle = "rgba(200,210,240,.16)"; c.lineWidth = 2;
+  poly(c, [[282, 404], [318, 404], [348, 520], [252, 520]], "rgba(140,155,195,.30)");
+  c.strokeStyle = "rgba(215,228,255,.30)"; c.lineWidth = 2;
   for (let i = 0; i < 5; i++) { const y = 424 + i * 22, wdt = 26 + i * 9;
     c.beginPath(); c.moveTo(300 - wdt, y); c.lineTo(300 + wdt, y); c.stroke(); }
   /* puddle with (or without) the moon in it */
@@ -391,8 +443,8 @@ function drawScene(c, pal, changed, t, seed) {
     rr(c, x - 8, y - 24, 16, 17, 3); c.fillStyle = "#ffe2a0"; c.fill();
     poly(c, [[x - 12, y - 23], [x, y - 33], [x + 12, y - 23]], "#232c47");
   }
-  /* iron fence */
-  c.fillStyle = "#18223e";
+  /* iron fence, moonlit enough to read against the garden */
+  c.fillStyle = "#2b3a63";
   for (let x = 8; x < W; x += 26) {
     if (x > 252 && x < 348) continue;                    /* the gate gap */
     const broken = has("fence") && x >= 500 && x < 526;
@@ -402,7 +454,7 @@ function drawScene(c, pal, changed, t, seed) {
       c.fillRect(x, 444, 4, 8);
     } else {
       c.fillRect(x, 424, 4, 28);
-      poly(c, [[x - 2, 424], [x + 2, 415], [x + 6, 424]], "#18223e");
+      poly(c, [[x - 2, 424], [x + 2, 415], [x + 6, 424]], "#3a4d80");
     }
   }
   c.fillRect(0, 436, 252, 4); c.fillRect(348, 436, 252, 4);
@@ -423,16 +475,18 @@ function drawScene(c, pal, changed, t, seed) {
     c.beginPath(); c.moveTo(126, 416);
     c.quadraticCurveTo(112, 430 + Math.sin(t * 2.4) * 4, 118, 442); c.stroke(); /* tail */
     /* moonlit rim so the silhouette reads against the dark garden */
-    c.strokeStyle = "rgba(190,210,255,.55)"; c.lineWidth = 1.6;
+    c.strokeStyle = "rgba(205,226,255,.9)"; c.lineWidth = 2.2;
     c.beginPath(); c.ellipse(140, 414, 15, 10, 0, Math.PI * 1.05, Math.PI * 1.75); c.stroke();
     c.beginPath(); c.arc(154, 402, 8, Math.PI * 1.0, Math.PI * 1.8); c.stroke();
     disc(c, 151, 401, 1.8, "#ffe9a8"); disc(c, 158, 401, 1.8, "#ffe9a8");      /* eyes */
   }
-  /* bushes */
+  /* bushes with a wet moonlit crown */
   for (let i = 0; i < 16; i++) {
-    const x = rnd() * W, y = 404 + rnd() * 26;
+    const x = rnd() * W, y = 404 + rnd() * 26, r = 12 + rnd() * 16;
     if (x > 240 && x < 360) continue;
-    disc(c, x, y, 12 + rnd() * 16, "rgba(10,20,30,.8)");
+    disc(c, x, y, r, "rgba(13,26,38,.88)");
+    c.strokeStyle = "rgba(170,205,235,.34)"; c.lineWidth = 2;
+    c.beginPath(); c.arc(x, y, r - 1, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
   }
   /* mist bands */
   for (let i = 0; i < 3; i++) {
@@ -460,7 +514,7 @@ function drawScene(c, pal, changed, t, seed) {
 /* ---------- game state ---------- */
 const G = {
   night: 0, score: 0, hints: 3, timeLeft: 0, playing: false,
-  active: [], found: new Set(), marks: [], wrongs: [], hintMark: null,
+  active: [], found: new Set(), marks: [], wrongs: [], hintMark: null, popups: [],
   combo: 0, mistakes: 0, hintsUsed: 0, totalFound: 0, sound: true, lastTick: 0,
 };
 let toastTimer = 0;
@@ -510,7 +564,7 @@ function startNight(idx, keepScore) {
   if (!keepScore) { G.score = 0; G.mistakes = 0; G.hintsUsed = 0; G.totalFound = 0; }
   G.hints = 3; G.combo = 0;
   G.active = pickDiffs(idx);
-  G.found = new Set(); G.marks = []; G.wrongs = []; G.hintMark = null;
+  G.found = new Set(); G.marks = []; G.wrongs = []; G.hintMark = null; G.popups = [];
   G.timeLeft = NIGHTS[idx].time; G.playing = true;
   $("overlay").classList.add("hidden");
   syncHud();
@@ -529,8 +583,9 @@ function syncHud() {
     '<div class="dot' + (G.found.has(d.id) ? " on" : "") + '"></div>').join("");
   $("btnHint").disabled = !G.playing || G.hints <= 0;
 }
-function showOverlay(html) {
-  const o = $("overlay"); o.innerHTML = html; o.classList.remove("hidden");
+function showOverlay(html, extraClass) {
+  const o = $("overlay"); o.innerHTML = html;
+  o.className = "overlay" + (extraClass ? " " + extraClass : "");
 }
 function titleScreen() {
   G.playing = false;
@@ -586,9 +641,13 @@ function finalScreen(wonAll) {
     "<h2>Dawn over the manor</h2>" +
     '<div class="grade">' + grade + "</div>" +
     '<p class="big">' + word + "</p>" +
-    "<p>All five nights survived · " + G.totalFound + " of " + total + " differences found · " +
-    G.mistakes + " wrong guesses · " + G.hintsUsed + " hints · final score <b>" + G.score + "</b></p>" +
-    '<button id="btnAgain" style="font-size:19px;padding:13px 38px">Hang the paintings again</button>');
+    '<div class="chips">' +
+    '<div class="chip"><div class="k">Differences</div><div class="v">' + G.totalFound + " / " + total + "</div></div>" +
+    '<div class="chip"><div class="k">Wrong guesses</div><div class="v">' + G.mistakes + "</div></div>" +
+    '<div class="chip"><div class="k">Hints used</div><div class="v">' + G.hintsUsed + "</div></div>" +
+    '<div class="chip"><div class="k">Final score</div><div class="v">' + G.score + "</div></div>" +
+    "</div>" +
+    '<button id="btnAgain" style="font-size:19px;padding:13px 38px">Hang the paintings again</button>', "dawn");
   $("btnAgain").onclick = () => startNight(0, false);
 }
 
@@ -608,6 +667,9 @@ function onClick(cv, frame, ev) {
     const gain = 100 + Math.min(G.combo - 1, 6) * 20;
     G.score += gain;
     G.marks.push({ d: hit, at: performance.now() });
+    G.popups.push({ x: hit.x, y: hit.y - hit.r * 0.72 - 8, side: -1,
+      text: "+" + gain + (G.combo > 1 ? "  ×" + G.combo : ""),
+      color: "255,222,140", at: performance.now() });
     if (G.hintMark && G.hintMark.d === hit) G.hintMark = null;
     sfx.find(G.combo);
     toast("✦ " + hit.label + "  (+" + gain + ")");
@@ -617,6 +679,8 @@ function onClick(cv, frame, ev) {
     G.combo = 0; G.mistakes++;
     G.timeLeft = Math.max(0, G.timeLeft - 5);
     G.wrongs.push({ x: p.x, y: p.y, side: cv === cvL ? 0 : 1, at: performance.now() });
+    G.popups.push({ x: p.x, y: p.y - 18, side: cv === cvL ? 0 : 1,
+      text: "−5s", color: "255,150,125", at: performance.now() });
     frame.classList.remove("shake"); void frame.offsetWidth; frame.classList.add("shake");
     sfx.wrong();
     toast("Nothing differs there — five seconds of lamplight, gone.");
@@ -657,9 +721,14 @@ function drawMarks(c, now) {
     const age = (now - m.at) / 1000;
     const pop = age < 0.35 ? 0.6 + 0.4 * (age / 0.35) : 1;
     const r = (m.d.r * 0.72) * pop;
+    /* the ring sweeps itself closed, then breathes once */
+    const sweep = Math.min(1, age / 0.45);
+    const breathe = age > 0.45 && age < 1.1 ? Math.sin((age - 0.45) / 0.65 * Math.PI) * 2.4 : 0;
     c.strokeStyle = m.reveal ? "rgba(150,200,255,.95)" : "rgba(255,205,95,.98)";
-    c.lineWidth = 3.2;
-    c.beginPath(); c.arc(m.d.x, m.d.y, r, 0, 7); c.stroke();
+    c.lineWidth = 3.2; c.lineCap = "round";
+    c.beginPath();
+    c.arc(m.d.x, m.d.y, r + breathe, -Math.PI / 2, -Math.PI / 2 + sweep * Math.PI * 2);
+    c.stroke();
     c.strokeStyle = m.reveal ? "rgba(150,200,255,.35)" : "rgba(255,205,95,.35)";
     c.lineWidth = 7; c.beginPath(); c.arc(m.d.x, m.d.y, r + 4, 0, 7); c.stroke();
     if (age < 0.9) { /* sparkle burst */
@@ -678,6 +747,19 @@ function drawMarks(c, now) {
     c.strokeStyle = "rgba(170,225,255," + (0.95 - ph * 0.6) + ")"; c.lineWidth = 3;
     c.beginPath(); c.arc(d.x, d.y, d.r * (0.55 + ph * 0.6), 0, 7); c.stroke();
     disc(c, d.x, d.y, 3.5, "rgba(210,240,255,.95)");
+  }
+}
+function drawPopups(c, side, now) {
+  G.popups = G.popups.filter(p => now - p.at < 1250);
+  for (const p of G.popups) {
+    if (p.side !== -1 && p.side !== side) continue;
+    const age = (now - p.at) / 1000;
+    const rise = age * 34, a = age < 0.15 ? age / 0.15 : Math.max(0, 1 - (age - 0.55) / 0.7);
+    c.font = "bold 21px Georgia, serif"; c.textAlign = "center";
+    c.shadowColor = "rgba(0,0,0,.85)"; c.shadowBlur = 7;
+    c.fillStyle = "rgba(" + p.color + "," + a + ")";
+    c.fillText(p.text, p.x, p.y - rise);
+    c.shadowBlur = 0;
   }
 }
 function drawWrongs(c, side, now) {
@@ -700,6 +782,7 @@ function frame(now) {
   drawScene(ctxR, pal, changed, t, SEED + G.night * 7);
   drawMarks(ctxL, now); drawMarks(ctxR, now);
   drawWrongs(ctxL, 0, now); drawWrongs(ctxR, 1, now);
+  drawPopups(ctxL, 0, now); drawPopups(ctxR, 1, now);
   if (G.playing && !SHOT) {
     const dt = Math.min(0.1, (now - G.lastTick) / 1000 || 0);
     G.timeLeft -= dt;
