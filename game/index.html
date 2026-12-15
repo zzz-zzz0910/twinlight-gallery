@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twinlight Gallery — spot the differences in the rainy manor</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #26355c 0%, #141d36 45%, #0a0f22 100%);
+    color: #e8e2cf; overflow: hidden; user-select: none;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header {
+    width: min(1280px, 100vw); padding: 12px 22px 6px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  }
+  h1 { font-size: 34px; letter-spacing: 3px; font-weight: normal; color: #f3e9c8;
+       text-shadow: 0 0 18px rgba(255, 214, 130, .45); white-space: nowrap; }
+  h1 .amp { color: #e8b34b; font-style: italic; }
+  .tagline { font-style: italic; color: #a9b4d4; font-size: 14px; margin-top: 2px; }
+  .hud { display: flex; gap: 10px; align-items: stretch; }
+  .stat {
+    background: rgba(16, 24, 48, .72); border: 1px solid rgba(232, 179, 75, .35);
+    border-radius: 10px; padding: 6px 14px; text-align: center; min-width: 92px;
+    box-shadow: inset 0 0 18px rgba(0,0,0,.45);
+  }
+  .stat .k { font-size: 10px; letter-spacing: 2px; color: #93a3c9; text-transform: uppercase; }
+  .stat .v { font-size: 24px; color: #f6ecd2; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat.warn .v { color: #ff9d7a; }
+  #stage { position: relative; width: min(1280px, 100vw); padding: 8px 22px 0;
+           display: flex; gap: 18px; justify-content: center; }
+  .frame {
+    position: relative; flex: 1 1 0; max-width: 604px;
+    border: 6px solid #4a3421; outline: 2px solid #c9a45c; border-radius: 6px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.65), inset 0 0 0 2px rgba(0,0,0,.6);
+    background: #0d1526; overflow: hidden;
+  }
+  .frame canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+  .frame .plaque {
+    position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+    background: rgba(20, 14, 6, .78); color: #e8cf96; border: 1px solid rgba(201,164,92,.6);
+    font-size: 12px; letter-spacing: 3px; padding: 3px 14px; border-radius: 999px; pointer-events: none;
+  }
+  .frame.shake { animation: shake .32s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 60%{transform:translateX(4px)} }
+  footer {
+    width: min(1280px, 100vw); padding: 12px 22px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  #counter { font-size: 19px; color: #f0e4c0; letter-spacing: 1px; }
+  #counter b { color: #e8b34b; font-size: 24px; }
+  #dots { display: flex; gap: 7px; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(232,179,75,.65);
+         background: transparent; transition: all .3s; }
+  .dot.on { background: radial-gradient(circle at 35% 35%, #ffe9a8, #e8a83b); box-shadow: 0 0 10px rgba(255,200,90,.8); }
+  .controls { display: flex; gap: 10px; }
+  button {
+    font-family: inherit; font-size: 15px; letter-spacing: 1px; cursor: pointer;
+    color: #f3e9c8; background: linear-gradient(180deg, #33477c, #1d2a4e);
+    border: 1px solid rgba(232,179,75,.55); border-radius: 999px; padding: 9px 20px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.5); transition: transform .12s, filter .12s;
+  }
+  button:hover { filter: brightness(1.25); transform: translateY(-1px); }
+  button:disabled { opacity: .38; cursor: default; transform: none; }
+  #toast {
+    position: absolute; left: 50%; top: 14px; transform: translate(-50%, -8px);
+    background: rgba(24, 18, 8, .88); border: 1px solid #c9a45c; color: #ffe9a8;
+    padding: 8px 22px; border-radius: 999px; font-size: 17px; font-style: italic;
+    opacity: 0; transition: all .3s; pointer-events: none; z-index: 5; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .overlay {
+    position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; gap: 14px;
+    background: radial-gradient(700px 420px at 50% 42%, rgba(18,26,52,.82), rgba(6,9,20,.94));
+    padding: 30px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { font-size: 46px; font-weight: normal; letter-spacing: 4px; color: #f6ecd2;
+                text-shadow: 0 0 24px rgba(255,214,130,.5); }
+  .overlay p { max-width: 620px; font-size: 17px; line-height: 1.55; color: #c3cdea; font-style: italic; }
+  .overlay .big { font-size: 21px; color: #ffe9a8; font-style: normal; }
+  .grade { font-size: 92px; color: #e8b34b; line-height: 1; text-shadow: 0 0 34px rgba(255,190,80,.65); }
+  .keys { font-size: 13px; color: #8494bd; letter-spacing: 1px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>TWINLIGHT <span class="amp">Gallery</span></h1>
+    <div class="tagline">Two paintings of the same rainy manor. They are not the same painting.</div>
+  </div>
+  <div class="hud">
+    <div class="stat"><div class="k">Night</div><div class="v" id="hudNight">1 / 5</div></div>
+    <div class="stat" id="statTime"><div class="k">Time</div><div class="v" id="hudTime">3:00</div></div>
+    <div class="stat"><div class="k">Score</div><div class="v" id="hudScore">0</div></div>
+    <div class="stat"><div class="k">Hints</div><div class="v" id="hudHints">3</div></div>
+  </div>
+</header>
+
+<div id="stage">
+  <div class="frame" id="frameL"><canvas id="cvL" width="600" height="520"></canvas><div class="plaque">THE ORIGINAL</div></div>
+  <div class="frame" id="frameR"><canvas id="cvR" width="600" height="520"></canvas><div class="plaque">THE COPY</div></div>
+  <div id="toast"></div>
+  <div class="overlay" id="overlay"></div>
+</div>
+
+<footer>
+  <div id="counter"><b id="foundN">0</b> found &nbsp;·&nbsp; <b id="leftN">6</b> still hiding</div>
+  <div id="dots"></div>
+  <div class="controls">
+    <button id="btnHint">✦ Hint (H)</button>
+    <button id="btnSound">♪ Sound on</button>
+    <button id="btnRestart">↻ Restart night</button>
+  </div>
+</footer>
+<p id="status" role="status" aria-live="polite"></p>
+
+<script>
+"use strict";
+/* Twinlight Gallery — a spot-the-difference game in a rainy manor.
+   Both paintings are drawn from the same scene description; the copy quietly
+   changes a handful of details. Click either painting where they disagree. */
+
+const W = 600, H = 520;
+const cvL = document.getElementById("cvL"), cvR = document.getElementById("cvR");
+const ctxL = cvL.getContext("2d"), ctxR = cvR.getContext("2d");
+const $ = id => document.getElementById(id);
+
+/* ---------- deterministic randomness (same rain every visit) ---------- */
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const params = new URLSearchParams(location.search);
+const SHOT = params.get("shot") || "";
+const SEED = parseInt(params.get("seed") || "7", 10) || 7;
+
+/* ---------- the twelve things the copy can get wrong ---------- */
+/* x,y are in panel coordinates; r is the click radius. */
+const DIFFS = [
+  { id: "moon",    x: 492, y: 74,  r: 44, label: "The moon lost a piece of itself" },
+  { id: "crows",   x: 96,  y: 150, r: 46, label: "A third crow joined the branch" },
+  { id: "window",  x: 262, y: 238, r: 34, label: "Someone lit — or snuffed — a window" },
+  { id: "clock",   x: 442, y: 196, r: 36, label: "The tower clock tells a different hour" },
+  { id: "lamp",    x: 330, y: 352, r: 36, label: "The porch lamp changed its mind" },
+  { id: "cat",     x: 140, y: 428, r: 40, label: "The cat came — or went" },
+  { id: "smoke",   x: 196, y: 128, r: 42, label: "The chimney stopped breathing" },
+  { id: "wreath",  x: 300, y: 330, r: 32, label: "The door wreath vanished" },
+  { id: "puddle",  x: 300, y: 478, r: 48, label: "The puddle forgot the moon" },
+  { id: "fence",   x: 512, y: 432, r: 40, label: "A fence picket gave up" },
+  { id: "stars",   x: 150, y: 66,  r: 46, label: "New stars over the west roof" },
+  { id: "curtain", x: 356, y: 262, r: 34, label: "The curtains changed colour" },
+];
+
+/* ---------- five nights: palette, how many lies, how long ---------- */
+const NIGHTS = [
+  { name: "First Rain",    count: 6, time: 180, sky: ["#1b2a52", "#0d1730"], hill: "#16233f",
+    wall: "#3a4666", roof: "#232c47", trim: "#c9a45c", glow: "#ffd98a", ground: "#141f38" },
+  { name: "Teal Storm",    count: 7, time: 170, sky: ["#0f3a44", "#081e2c"], hill: "#0e2c38",
+    wall: "#2e4a56", roof: "#18303e", trim: "#9fd8c9", glow: "#ffe3a1", ground: "#0c2531" },
+  { name: "Violet Dusk",   count: 8, time: 160, sky: ["#3a2358", "#180f33"], hill: "#2a1a47",
+    wall: "#4b3a6b", roof: "#2c1e4a", trim: "#e3b7ff", glow: "#ffd98a", ground: "#20153c" },
+  { name: "Ember Watch",   count: 8, time: 150, sky: ["#40222e", "#1c0f1e"], hill: "#331a28",
+    wall: "#57404e", roof: "#33202e", trim: "#ffb37a", glow: "#ffe9a8", ground: "#281420" },
+  { name: "Silver Hour",   count: 9, time: 140, sky: ["#2c3a55", "#101a2e"], hill: "#22304a",
+    wall: "#4d5a76", roof: "#2b3752", trim: "#dfe8ff", glow: "#fff3c4", ground: "#1a2740" },
+];
+
+/* ---------- painting the manor ---------- */
+function rr(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function poly(c, pts, fill) {
+  c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+  c.closePath(); c.fillStyle = fill; c.fill();
+}
+function disc(c, x, y, r, fill) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); }
+
+function drawScene(c, pal, changed, t, seed) {
+  const rnd = mulberry(seed);
+  const has = id => changed.has(id);
+  /* sky */
+  const sky = c.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, pal.sky[0]); sky.addColorStop(1, pal.sky[1]);
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  /* stars */
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * W, y = rnd() * 240, s = rnd();
+    c.globalAlpha = 0.25 + 0.6 * s * (0.7 + 0.3 * Math.sin(t * 2 + i));
+    disc(c, x, y, s > 0.92 ? 1.9 : 1.1, "#e8eeff");
+  }
+  c.globalAlpha = 1;
+  if (has("stars")) { /* a bright little constellation appears in the copy */
+    const pts = [[118, 52], [142, 38], [166, 50], [182, 74], [150, 82]];
+    c.strokeStyle = "rgba(220,232,255,.55)"; c.lineWidth = 1; c.beginPath();
+    pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
+    pts.forEach(p => { disc(c, p[0], p[1], 2.6, "#ffffff");
+      disc(c, p[0], p[1], 6, "rgba(200,220,255,.25)"); });
+  }
+  /* moon + halo */
+  const halo = c.createRadialGradient(492, 74, 8, 492, 74, 92);
+  halo.addColorStop(0, "rgba(255,240,200,.5)"); halo.addColorStop(1, "rgba(255,240,200,0)");
+  c.fillStyle = halo; c.fillRect(392, -26, 200, 200);
+  if (has("moon")) { /* crescent in the copy: two arcs, no painted-over disc */
+    c.beginPath();
+    c.arc(492, 74, 30, Math.PI * 0.32, Math.PI * 1.68);
+    c.arc(508, 66, 25, Math.PI * 1.62, Math.PI * 0.38, true);
+    c.closePath(); c.fillStyle = "#f6ecd0"; c.fill();
+  } else {
+    disc(c, 492, 74, 30, "#f6ecd0");
+    disc(c, 482, 64, 6, "rgba(190,175,140,.5)"); disc(c, 503, 86, 4.5, "rgba(190,175,140,.45)");
+  }
+  /* drifting clouds */
+  c.fillStyle = "rgba(16,24,48,.55)";
+  for (let i = 0; i < 5; i++) {
+    const cx = ((rnd() * 760 + t * (4 + i * 2)) % 760) - 80, cy = 30 + rnd() * 90;
+    for (let j = 0; j < 4; j++) { c.beginPath();
+      c.ellipse(cx + j * 34 - 50, cy + Math.sin(j * 2.1) * 6, 44, 13, 0, 0, 7); c.fill(); }
+  }
+  /* far hills + pines */
+  poly(c, [[0, 330], [90, 272], [210, 318], [330, 262], [470, 316], [600, 276], [600, 520], [0, 520]], pal.hill);
+  c.fillStyle = "rgba(8,14,28,.85)";
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * W, y = 300 + rnd() * 40, s = 14 + rnd() * 22;
+    poly(c, [[x, y - s], [x - s * .42, y], [x + s * .42, y]], "rgba(8,14,28,.85)");
+  }
+  /* ground */
+  const gnd = c.createLinearGradient(0, 396, 0, H);
+  gnd.addColorStop(0, pal.ground); gnd.addColorStop(1, "#070d1d");
+  c.fillStyle = gnd; c.fillRect(0, 396, W, H - 396);
+
+  /* ---- the manor ---- */
+  const wallGrad = c.createLinearGradient(0, 190, 0, 410);
+  wallGrad.addColorStop(0, pal.wall); wallGrad.addColorStop(1, "#141c30");
+  c.fillStyle = wallGrad; c.fillRect(196, 216, 208, 188);            /* main block */
+  c.fillRect(404, 178, 76, 226);                                       /* tower */
+  c.fillRect(150, 262, 48, 142);                                       /* west wing */
+  /* stone courses */
+  c.strokeStyle = "rgba(0,0,0,.22)"; c.lineWidth = 1;
+  for (let y = 236; y < 404; y += 18) { c.beginPath(); c.moveTo(196, y); c.lineTo(404, y); c.stroke(); }
+  /* roofs */
+  poly(c, [[186, 220], [300, 148], [414, 220]], pal.roof);
+  poly(c, [[396, 182], [442, 112], [488, 182]], pal.roof);
+  poly(c, [[142, 266], [174, 222], [206, 266]], pal.roof);
+  c.strokeStyle = pal.trim; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(186, 220); c.lineTo(300, 148); c.lineTo(414, 220); c.stroke();
+  c.beginPath(); c.moveTo(396, 182); c.lineTo(442, 112); c.lineTo(488, 182); c.stroke();
+  disc(c, 442, 108, 4, pal.trim); disc(c, 300, 144, 4, pal.trim);
+  /* chimney + smoke */
+  c.fillStyle = "#2a3350"; c.fillRect(186, 152, 20, 44);
+  c.fillStyle = pal.trim; c.fillRect(183, 148, 26, 6);
+  if (!has("smoke")) {
+    for (let i = 0; i < 6; i++) {
+      const ph = (t * 0.14 + i / 6) % 1;
+      c.globalAlpha = 0.34 * (1 - ph);
+      disc(c, 196 + ph * 34 + Math.sin(ph * 9 + i) * 5, 142 - ph * 56, 6 + ph * 15, "#cfd8ee");
+    }
+    c.globalAlpha = 1;
+  }
+  /* round attic window */
+  disc(c, 300, 192, 13, "#0e1626"); c.strokeStyle = pal.trim; c.lineWidth = 2.5;
+  c.beginPath(); c.arc(300, 192, 13, 0, 7); c.stroke();
+  disc(c, 300, 192, 9, "rgba(255,217,138,.85)");
+
+  /* windows: [x, y, litInOriginal] */
+  const wins = [
+    [226, 238, 1], [262, 238, 0], [320, 238, 1], [356, 238, 1],
+    [226, 292, 0], [356, 292, 0], [164, 292, 1], [164, 344, 0],
+    [226, 346, 1], [356, 346, 1], [428, 262, 0], [428, 316, 1],
+  ];
+  for (const [x, y, lit0] of wins) {
+    let lit = !!lit0;
+    if (x === 262 && y === 238 && has("window")) lit = !lit;
+    const curtain = (x === 356 && y === 238);
+    c.fillStyle = "#0b1220"; rr(c, x - 13, y - 18, 26, 36, 12); c.fill();
+    if (lit) {
+      const wg = c.createRadialGradient(x, y, 2, x, y, 30);
+      wg.addColorStop(0, "rgba(255,226,160,.95)"); wg.addColorStop(1, "rgba(255,180,80,.12)");
+      c.fillStyle = wg; rr(c, x - 11, y - 16, 22, 32, 10); c.fill();
+      if (curtain) { c.fillStyle = has("curtain") ? "rgba(64,180,170,.9)" : "rgba(190,60,80,.9)";
+        c.fillRect(x - 11, y - 16, 8, 32); c.fillRect(x + 3, y - 16, 8, 32); }
+    } else if (curtain) {
+      c.fillStyle = has("curtain") ? "rgba(40,110,104,.9)" : "rgba(120,40,56,.9)";
+      c.fillRect(x - 11, y - 16, 8, 32); c.fillRect(x + 3, y - 16, 8, 32);
+    }
+    c.strokeStyle = "rgba(220,200,160,.75)"; c.lineWidth = 1.6;
+    rr(c, x - 13, y - 18, 26, 36, 12); c.stroke();
+    c.beginPath(); c.moveTo(x, y - 18); c.lineTo(x, y + 18);
+    c.moveTo(x - 13, y); c.lineTo(x + 13, y); c.stroke();
+  }
+  /* tower clock */
+  disc(c, 442, 196, 24, "#101a30"); c.strokeStyle = pal.trim; c.lineWidth = 3;
+  c.beginPath(); c.arc(442, 196, 24, 0, 7); c.stroke();
+  disc(c, 442, 196, 19, "#e9dfc4");
+  c.fillStyle = "#3a2f18";
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6;
+    disc(c, 442 + Math.sin(a) * 15.5, 196 - Math.cos(a) * 15.5, 1.4, "#3a2f18"); }
+  const hourA = (has("clock") ? 4.05 : 11.95) * Math.PI / 6;   /* near midnight vs past four */
+  const minA = (has("clock") ? 0.55 : 0.98) * Math.PI * 2;
+  c.strokeStyle = "#2c2310"; c.lineCap = "round";
+  c.lineWidth = 3.4; c.beginPath(); c.moveTo(442, 196);
+  c.lineTo(442 + Math.sin(hourA) * 10, 196 - Math.cos(hourA) * 10); c.stroke();
+  c.lineWidth = 2.2; c.beginPath(); c.moveTo(442, 196);
+  c.lineTo(442 + Math.sin(minA) * 15, 196 - Math.cos(minA) * 15); c.stroke();
+  disc(c, 442, 196, 2.6, "#8a6a2a");
+
+  /* door, wreath, porch */
+  poly(c, [[268, 404], [268, 322], [300, 300], [332, 322], [332, 404]], "#1a1409");
+  poly(c, [[276, 404], [276, 328], [300, 310], [324, 328], [324, 404]], "#4a3220");
+  c.strokeStyle = "rgba(0,0,0,.4)"; c.lineWidth = 1.5;
+  [288, 300, 312].forEach(x => { c.beginPath(); c.moveTo(x, 322); c.lineTo(x, 404); c.stroke(); });
+  disc(c, 318, 368, 3.4, pal.trim);
+  if (!has("wreath")) {
+    c.strokeStyle = "#2e6b3e"; c.lineWidth = 7;
+    c.beginPath(); c.arc(300, 340, 13, 0, 7); c.stroke();
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2;
+      disc(c, 300 + Math.cos(a) * 13, 340 + Math.sin(a) * 13, 2.6, "#d84a5a"); }
+    poly(c, [[300, 356], [292, 366], [308, 366]], "#c23b4e");
+  }
+  /* porch lamp */
+  const lampOn = !has("lamp");
+  c.strokeStyle = "#0c0f18"; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(330, 330); c.lineTo(330, 340); c.stroke();
+  if (lampOn) {
+    const lg = c.createRadialGradient(330, 352, 2, 330, 352, 58);
+    lg.addColorStop(0, "rgba(255,230,170,.95)"); lg.addColorStop(1, "rgba(255,190,90,0)");
+    c.fillStyle = lg; c.fillRect(266, 288, 128, 128);
+  }
+  rr(c, 321, 340, 18, 24, 4); c.fillStyle = lampOn ? "#ffe9a8" : "#232c44"; c.fill();
+  c.strokeStyle = "#0c0f18"; c.lineWidth = 2; rr(c, 321, 340, 18, 24, 4); c.stroke();
+  poly(c, [[318, 342], [330, 332], [342, 342]], "#0c0f18");
+
+  /* dead tree + crows */
+  c.strokeStyle = "#0a0f1e"; c.lineCap = "round";
+  const branch = (x, y, a, len, wdt, depth) => {
+    if (depth === 0 || len < 6) return;
+    const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+    c.lineWidth = wdt; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
+    branch(x2, y2, a - 0.42, len * 0.72, wdt * 0.68, depth - 1);
+    branch(x2, y2, a + 0.36, len * 0.76, wdt * 0.68, depth - 1);
+  };
+  branch(88, 420, -Math.PI / 2 + 0.12, 96, 13, 5);
+  const crow = (x, y, flip) => {
+    c.fillStyle = "#05080f";
+    c.beginPath(); c.ellipse(x, y, 13, 8, flip * -0.25, 0, 7); c.fill();
+    disc(c, x + flip * 11, y - 7, 5.5, "#05080f");
+    poly(c, [[x + flip * 15, y - 8], [x + flip * 23, y - 5], [x + flip * 15, y - 3]], "#05080f");
+    poly(c, [[x - flip * 11, y + 2], [x - flip * 24, y + 10], [x - flip * 9, y + 8]], "#05080f");
+    disc(c, x + flip * 12.5, y - 8, 1.3, "#ffd98a");
+  };
+  crow(72, 158, 1); crow(118, 140, -1);
+  if (has("crows")) crow(96, 176, 1);
+
+  /* garden: path, puddle, lanterns, fence, cat */
+  poly(c, [[282, 404], [318, 404], [348, 520], [252, 520]], "rgba(120,130,165,.20)");
+  c.strokeStyle = "rgba(200,210,240,.16)"; c.lineWidth = 2;
+  for (let i = 0; i < 5; i++) { const y = 424 + i * 22, wdt = 26 + i * 9;
+    c.beginPath(); c.moveTo(300 - wdt, y); c.lineTo(300 + wdt, y); c.stroke(); }
+  /* puddle with (or without) the moon in it */
+  c.beginPath(); c.ellipse(300, 478, 58, 13, 0, 0, 7);
+  c.fillStyle = "rgba(90,120,190,.35)"; c.fill();
+  c.strokeStyle = "rgba(190,210,255,.4)"; c.lineWidth = 1.4; c.stroke();
+  if (!has("puddle")) {
+    c.globalAlpha = 0.8 + 0.2 * Math.sin(t * 3);
+    c.beginPath(); c.ellipse(300, 478, 17, 5.5, 0, 0, 7); c.fillStyle = "#f6ecd0"; c.fill();
+    c.globalAlpha = 1;
+  }
+  for (let i = 0; i < 7; i++) { /* rain rings in the puddle */
+    const ph = (t * 0.7 + rnd()) % 1;
+    c.globalAlpha = 0.35 * (1 - ph); c.strokeStyle = "#cfe0ff"; c.lineWidth = 1;
+    c.beginPath(); c.ellipse(258 + rnd() * 84, 472 + rnd() * 12, 2 + ph * 9, 1 + ph * 3, 0, 0, 7); c.stroke();
+  }
+  c.globalAlpha = 1;
+  /* stone lanterns along the path */
+  for (const [x, y] of [[238, 452], [362, 452], [222, 492], [378, 492]]) {
+    const lg = c.createRadialGradient(x, y - 14, 1, x, y - 14, 30);
+    lg.addColorStop(0, "rgba(255,224,160,.8)"); lg.addColorStop(1, "rgba(255,190,90,0)");
+    c.fillStyle = lg; c.fillRect(x - 30, y - 44, 60, 60);
+    c.fillStyle = "#39435f"; c.fillRect(x - 3, y - 8, 6, 16);
+    rr(c, x - 8, y - 24, 16, 17, 3); c.fillStyle = "#ffe2a0"; c.fill();
+    poly(c, [[x - 12, y - 23], [x, y - 33], [x + 12, y - 23]], "#232c47");
+  }
+  /* iron fence */
+  c.fillStyle = "#18223e";
+  for (let x = 8; x < W; x += 26) {
+    if (x > 252 && x < 348) continue;                    /* the gate gap */
+    const broken = has("fence") && x >= 500 && x < 526;
+    if (broken) { /* one picket snapped and leaning */
+      c.save(); c.translate(x + 2, 452); c.rotate(0.5);
+      c.fillRect(-2, -26, 4, 26); c.restore();
+      c.fillRect(x, 444, 4, 8);
+    } else {
+      c.fillRect(x, 424, 4, 28);
+      poly(c, [[x - 2, 424], [x + 2, 415], [x + 6, 424]], "#18223e");
+    }
+  }
+  c.fillRect(0, 436, 252, 4); c.fillRect(348, 436, 252, 4);
+  /* gate posts */
+  for (const x of [252, 340]) {
+    c.fillStyle = "#2c3654"; c.fillRect(x, 408, 10, 48);
+    disc(c, x + 5, 404, 7, pal.trim);
+  }
+  /* the cat on the fence */
+  if (!has("cat")) {
+    const catInk = "#0d1424";
+    c.fillStyle = catInk;
+    c.beginPath(); c.ellipse(140, 414, 15, 10, 0, 0, 7); c.fill();      /* body */
+    disc(c, 154, 402, 8, catInk);                                        /* head */
+    poly(c, [[148, 397], [147, 387], [154, 394]], catInk);               /* ears */
+    poly(c, [[156, 394], [161, 386], [162, 396]], catInk);
+    c.strokeStyle = catInk; c.lineWidth = 4.5; c.lineCap = "round";
+    c.beginPath(); c.moveTo(126, 416);
+    c.quadraticCurveTo(112, 430 + Math.sin(t * 2.4) * 4, 118, 442); c.stroke(); /* tail */
+    /* moonlit rim so the silhouette reads against the dark garden */
+    c.strokeStyle = "rgba(190,210,255,.55)"; c.lineWidth = 1.6;
+    c.beginPath(); c.ellipse(140, 414, 15, 10, 0, Math.PI * 1.05, Math.PI * 1.75); c.stroke();
+    c.beginPath(); c.arc(154, 402, 8, Math.PI * 1.0, Math.PI * 1.8); c.stroke();
+    disc(c, 151, 401, 1.8, "#ffe9a8"); disc(c, 158, 401, 1.8, "#ffe9a8");      /* eyes */
+  }
+  /* bushes */
+  for (let i = 0; i < 16; i++) {
+    const x = rnd() * W, y = 404 + rnd() * 26;
+    if (x > 240 && x < 360) continue;
+    disc(c, x, y, 12 + rnd() * 16, "rgba(10,20,30,.8)");
+  }
+  /* mist bands */
+  for (let i = 0; i < 3; i++) {
+    const y = 386 + i * 34, off = Math.sin(t * 0.22 + i * 2) * 26;
+    const mg = c.createLinearGradient(0, y - 16, 0, y + 16);
+    mg.addColorStop(0, "rgba(200,214,240,0)"); mg.addColorStop(.5, "rgba(200,214,240,.13)");
+    mg.addColorStop(1, "rgba(200,214,240,0)");
+    c.fillStyle = mg; c.fillRect(-40 + off, y - 16, W + 80, 32);
+  }
+  /* rain */
+  c.strokeStyle = "rgba(185,205,245,.42)"; c.lineWidth = 1.1; c.beginPath();
+  const drops = 130;
+  for (let i = 0; i < drops; i++) {
+    const rx = (rnd() * (W + 120) + t * 130) % (W + 120) - 60;
+    const ry = (rnd() * (H + 60) + t * 560) % (H + 60) - 30;
+    c.moveTo(rx, ry); c.lineTo(rx - 4, ry + 13);
+  }
+  c.stroke();
+  /* vignette */
+  const vg = c.createRadialGradient(300, 260, 240, 300, 260, 470);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(2,4,10,.5)");
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
+}
+
+/* ---------- game state ---------- */
+const G = {
+  night: 0, score: 0, hints: 3, timeLeft: 0, playing: false,
+  active: [], found: new Set(), marks: [], wrongs: [], hintMark: null,
+  combo: 0, mistakes: 0, hintsUsed: 0, totalFound: 0, sound: true, lastTick: 0,
+};
+let toastTimer = 0;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  $("status").textContent = msg;
+}
+
+/* ---------- tiny synth: chime, thud, arpeggio, rain hush ---------- */
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* silent */ } }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, t0, dur, vol, type) {
+  if (!G.sound || !audio()) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, AC.currentTime + t0);
+  g.gain.linearRampToValueAtTime(vol, AC.currentTime + t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + t0 + dur);
+  o.connect(g).connect(AC.destination); o.start(AC.currentTime + t0); o.stop(AC.currentTime + t0 + dur + 0.05);
+}
+const sfx = {
+  find(combo) { const base = 660 * Math.pow(1.059, Math.min(combo, 8));
+    tone(base, 0, 0.5, 0.16); tone(base * 1.5, 0.07, 0.55, 0.12); },
+  wrong() { tone(140, 0, 0.22, 0.1, "triangle"); },
+  hint() { tone(1180, 0, 0.4, 0.08); tone(1560, 0.1, 0.45, 0.07); },
+  win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.13, 0.7, 0.14)); },
+  lose() { [392, 330, 262].forEach((f, i) => tone(f, i * 0.18, 0.6, 0.12, "triangle")); },
+};
+
+/* ---------- flow ---------- */
+function pickDiffs(nightIdx) {
+  const rnd = mulberry(SEED * 31 + nightIdx * 101);
+  const pool = DIFFS.map(d => d.id);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, NIGHTS[nightIdx].count)
+    .map(id => DIFFS.find(d => d.id === id));
+}
+function startNight(idx, keepScore) {
+  G.night = idx;
+  if (!keepScore) { G.score = 0; G.mistakes = 0; G.hintsUsed = 0; G.totalFound = 0; }
+  G.hints = 3; G.combo = 0;
+  G.active = pickDiffs(idx);
+  G.found = new Set(); G.marks = []; G.wrongs = []; G.hintMark = null;
+  G.timeLeft = NIGHTS[idx].time; G.playing = true;
+  $("overlay").classList.add("hidden");
+  syncHud();
+  toast("Night " + (idx + 1) + " — " + NIGHTS[idx].name + ": " + G.active.length + " differences hide here");
+}
+function syncHud() {
+  $("hudNight").textContent = (G.night + 1) + " / 5";
+  const t = Math.max(0, Math.ceil(G.timeLeft));
+  $("hudTime").textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+  $("statTime").classList.toggle("warn", G.playing && G.timeLeft <= 30);
+  $("hudScore").textContent = G.score;
+  $("hudHints").textContent = G.hints;
+  $("foundN").textContent = G.found.size;
+  $("leftN").textContent = G.active.length - G.found.size;
+  $("dots").innerHTML = G.active.map(d =>
+    '<div class="dot' + (G.found.has(d.id) ? " on" : "") + '"></div>').join("");
+  $("btnHint").disabled = !G.playing || G.hints <= 0;
+}
+function showOverlay(html) {
+  const o = $("overlay"); o.innerHTML = html; o.classList.remove("hidden");
+}
+function titleScreen() {
+  G.playing = false;
+  G.active = pickDiffs(0); G.found = new Set(); G.marks = []; G.wrongs = [];
+  G.timeLeft = NIGHTS[0].time; syncHud();
+  showOverlay(
+    "<h2>TWINLIGHT GALLERY</h2>" +
+    "<p>The night watchman hung two paintings of the manor side by side — and swears " +
+    "they are identical. They are not. Across five rainy nights the copy lies a little " +
+    "more each time: a moon, a crow, a clock, a cat.</p>" +
+    '<p class="big">Click either painting where the two disagree.</p>' +
+    "<p>Find them all before the lamp burns down. A wrong guess costs five seconds. " +
+    "Three hints per night, if your eyes give up.</p>" +
+    '<button id="btnStart" style="font-size:19px;padding:13px 38px">Begin the first night</button>' +
+    '<div class="keys">H — hint &nbsp;·&nbsp; R — restart night &nbsp;·&nbsp; M — sound</div>');
+  $("btnStart").onclick = () => { audio(); startNight(0, false); };
+}
+function nightDone(won) {
+  G.playing = false;
+  const left = G.active.length - G.found.size;
+  if (won) {
+    const bonus = Math.ceil(G.timeLeft) * 5;
+    G.score += bonus; sfx.win(); syncHud();
+    const last = G.night >= NIGHTS.length - 1;
+    if (last) return finalScreen(true);
+    showOverlay(
+      "<h2>Night " + (G.night + 1) + " cleared</h2>" +
+      '<p class="big">Every lie found, with ' + Math.ceil(G.timeLeft) + " seconds of lamplight to spare (+" + bonus + ").</p>" +
+      "<p>The rain thickens. Night " + (G.night + 2) + " — " + NIGHTS[G.night + 1].name +
+      " — hides " + NIGHTS[G.night + 1].count + " differences.</p>" +
+      '<button id="btnNext" style="font-size:19px;padding:13px 38px">Into the next night</button>');
+    $("btnNext").onclick = () => startNight(G.night + 1, true);
+  } else {
+    sfx.lose();
+    /* reveal what was missed */
+    G.active.forEach(d => { if (!G.found.has(d.id)) G.marks.push({ d, reveal: true, at: performance.now() }); });
+    showOverlay(
+      "<h2>The lamp burned down</h2>" +
+      '<p class="big">' + left + (left === 1 ? " difference" : " differences") +
+      " stayed hidden — ringed in pale blue behind this note.</p>" +
+      "<p>The watchman shrugs. The paintings will still be here tomorrow night.</p>" +
+      '<button id="btnRetry" style="font-size:19px;padding:13px 38px">Try this night again</button>');
+    $("btnRetry").onclick = () => startNight(G.night, true);
+  }
+}
+function finalScreen(wonAll) {
+  const total = NIGHTS.reduce((s, n) => s + n.count, 0);
+  const grade = G.mistakes === 0 && G.hintsUsed === 0 ? "S" :
+    G.score >= 5200 ? "A" : G.score >= 4200 ? "B" : "C";
+  const word = { S: "Eagle-eyed. The copyist fears you.", A: "A sharp eye in the rain.",
+    B: "The manor keeps few secrets from you.", C: "You saw through most of the lies." }[grade];
+  showOverlay(
+    "<h2>Dawn over the manor</h2>" +
+    '<div class="grade">' + grade + "</div>" +
+    '<p class="big">' + word + "</p>" +
+    "<p>All five nights survived · " + G.totalFound + " of " + total + " differences found · " +
+    G.mistakes + " wrong guesses · " + G.hintsUsed + " hints · final score <b>" + G.score + "</b></p>" +
+    '<button id="btnAgain" style="font-size:19px;padding:13px 38px">Hang the paintings again</button>');
+  $("btnAgain").onclick = () => startNight(0, false);
+}
+
+/* ---------- clicking ---------- */
+function panelPoint(cv, ev) {
+  const r = cv.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - r.top) / r.height * H };
+}
+function onClick(cv, frame, ev) {
+  if (!G.playing) return;
+  audio();
+  const p = panelPoint(cv, ev);
+  const hit = G.active.find(d => !G.found.has(d.id) &&
+    Math.hypot(p.x - d.x, p.y - d.y) <= d.r);
+  if (hit) {
+    G.found.add(hit.id); G.totalFound++; G.combo++;
+    const gain = 100 + Math.min(G.combo - 1, 6) * 20;
+    G.score += gain;
+    G.marks.push({ d: hit, at: performance.now() });
+    if (G.hintMark && G.hintMark.d === hit) G.hintMark = null;
+    sfx.find(G.combo);
+    toast("✦ " + hit.label + "  (+" + gain + ")");
+    syncHud();
+    if (G.found.size === G.active.length) setTimeout(() => nightDone(true), 650);
+  } else {
+    G.combo = 0; G.mistakes++;
+    G.timeLeft = Math.max(0, G.timeLeft - 5);
+    G.wrongs.push({ x: p.x, y: p.y, side: cv === cvL ? 0 : 1, at: performance.now() });
+    frame.classList.remove("shake"); void frame.offsetWidth; frame.classList.add("shake");
+    sfx.wrong();
+    toast("Nothing differs there — five seconds of lamplight, gone.");
+    syncHud();
+    if (G.timeLeft <= 0) nightDone(false);
+  }
+}
+cvL.addEventListener("click", ev => onClick(cvL, $("frameL"), ev));
+cvR.addEventListener("click", ev => onClick(cvR, $("frameR"), ev));
+
+function useHint() {
+  if (!G.playing || G.hints <= 0) return;
+  const left = G.active.filter(d => !G.found.has(d.id));
+  if (!left.length) return;
+  const d = left[Math.floor(Math.random() * left.length)];
+  G.hints--; G.hintsUsed++; G.score = Math.max(0, G.score - 50);
+  G.hintMark = { d, until: performance.now() + 2600 };
+  sfx.hint();
+  toast("The lantern light trembles somewhere… (−50)");
+  syncHud();
+}
+$("btnHint").onclick = useHint;
+$("btnRestart").onclick = () => { if (G.active.length) startNight(G.night, true); };
+$("btnSound").onclick = () => {
+  G.sound = !G.sound;
+  $("btnSound").textContent = G.sound ? "♪ Sound on" : "♪ Sound off";
+};
+addEventListener("keydown", ev => {
+  const k = ev.key.toLowerCase();
+  if (k === "h") useHint();
+  else if (k === "r" && G.active.length) startNight(G.night, true);
+  else if (k === "m") $("btnSound").click();
+});
+
+/* ---------- render loop ---------- */
+function drawMarks(c, now) {
+  for (const m of G.marks) {
+    const age = (now - m.at) / 1000;
+    const pop = age < 0.35 ? 0.6 + 0.4 * (age / 0.35) : 1;
+    const r = (m.d.r * 0.72) * pop;
+    c.strokeStyle = m.reveal ? "rgba(150,200,255,.95)" : "rgba(255,205,95,.98)";
+    c.lineWidth = 3.2;
+    c.beginPath(); c.arc(m.d.x, m.d.y, r, 0, 7); c.stroke();
+    c.strokeStyle = m.reveal ? "rgba(150,200,255,.35)" : "rgba(255,205,95,.35)";
+    c.lineWidth = 7; c.beginPath(); c.arc(m.d.x, m.d.y, r + 4, 0, 7); c.stroke();
+    if (age < 0.9) { /* sparkle burst */
+      c.strokeStyle = "rgba(255,235,180," + (0.9 - age) + ")"; c.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2 + age;
+        const r1 = r + 4 + age * 26, r2 = r1 + 9;
+        c.beginPath();
+        c.moveTo(m.d.x + Math.cos(a) * r1, m.d.y + Math.sin(a) * r1);
+        c.lineTo(m.d.x + Math.cos(a) * r2, m.d.y + Math.sin(a) * r2); c.stroke();
+      }
+    }
+  }
+  if (G.hintMark && now < G.hintMark.until) {
+    const d = G.hintMark.d, ph = (now % 700) / 700;
+    c.strokeStyle = "rgba(170,225,255," + (0.95 - ph * 0.6) + ")"; c.lineWidth = 3;
+    c.beginPath(); c.arc(d.x, d.y, d.r * (0.55 + ph * 0.6), 0, 7); c.stroke();
+    disc(c, d.x, d.y, 3.5, "rgba(210,240,255,.95)");
+  }
+}
+function drawWrongs(c, side, now) {
+  G.wrongs = G.wrongs.filter(w => now - w.at < 900);
+  for (const w of G.wrongs) {
+    if (w.side !== side) continue;
+    const a = 1 - (now - w.at) / 900;
+    c.strokeStyle = "rgba(255,110,90," + a + ")"; c.lineWidth = 3.4; c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(w.x - 10, w.y - 10); c.lineTo(w.x + 10, w.y + 10);
+    c.moveTo(w.x + 10, w.y - 10); c.lineTo(w.x - 10, w.y + 10); c.stroke();
+  }
+}
+let startT = performance.now();
+function frame(now) {
+  const t = SHOT ? 12.5 : (now - startT) / 1000;
+  const pal = NIGHTS[G.night];
+  const changed = new Set(G.active.map(d => d.id));
+  drawScene(ctxL, pal, new Set(), t, SEED + G.night * 7);
+  drawScene(ctxR, pal, changed, t, SEED + G.night * 7);
+  drawMarks(ctxL, now); drawMarks(ctxR, now);
+  drawWrongs(ctxL, 0, now); drawWrongs(ctxR, 1, now);
+  if (G.playing && !SHOT) {
+    const dt = Math.min(0.1, (now - G.lastTick) / 1000 || 0);
+    G.timeLeft -= dt;
+    if (G.timeLeft <= 0) { G.timeLeft = 0; syncHud(); nightDone(false); }
+    else if (Math.ceil(G.timeLeft) !== Math.ceil(G.timeLeft + dt)) syncHud();
+  }
+  G.lastTick = now;
+  requestAnimationFrame(frame);
+}
+
+/* ---------- staged screenshots (?shot=cover|play|hint|end) ---------- */
+function stageShot() {
+  if (SHOT === "cover" || SHOT === "play" || SHOT === "hint") {
+    startNight(SHOT === "play" ? 2 : 0, false);
+    const pre = SHOT === "cover" ? 3 : 2;
+    G.active.slice(0, pre).forEach((d, i) => {
+      G.found.add(d.id); G.totalFound++;
+      G.marks.push({ d, at: performance.now() - 2000 - i * 100 });
+    });
+    G.score = pre * 120; G.combo = pre;
+    G.timeLeft = SHOT === "cover" ? 132 : 96;
+    if (SHOT === "hint") {
+      G.hints = 2;
+      G.hintMark = { d: G.active[pre], until: performance.now() + 60000 };
+    }
+    syncHud();
+    toast(SHOT === "hint" ? "The lantern light trembles somewhere… (−50)"
+      : "✦ " + G.active[pre - 1].label);
+  } else if (SHOT === "end") {
+    startNight(4, true);
+    G.score = 4860; G.mistakes = 3; G.hintsUsed = 2;
+    G.totalFound = NIGHTS.reduce((s, n) => s + n.count, 0);
+    G.active.forEach(d => { G.found.add(d.id);
+      G.marks.push({ d, at: performance.now() - 3000 }); });
+    syncHud(); $("toast").classList.remove("show"); finalScreen(true);
+  } else if (SHOT === "title") {
+    titleScreen();
+  }
+}
+if (SHOT) stageShot(); else titleScreen();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
